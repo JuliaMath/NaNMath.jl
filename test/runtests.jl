@@ -1,4 +1,5 @@
 using NaNMath
+using ChainRules
 using ChainRulesCore
 using ChainRulesTestUtils
 using Test
@@ -272,41 +273,25 @@ end
         test_frule(NaNMath._sqrt, x ⊢ x / 10; atol=0)
     end
 
-    # Finite differencing is too inaccurate in lower precision, and ChainRulesTestUtils draws their
-    # tangents from an unbounded distribution, so the rules are compared with the `Float64` ones
-    @testset "sqrt($(repr(x)))" for T in (Float16, Float32), x in T.((0.1, 0.3, 4, 100))
-        y, ẏ = @inferred frule((NoTangent(), one(T)), NaNMath._sqrt, x)
-        _, ẏ64 = frule((NoTangent(), 1.0), NaNMath._sqrt, Float64(x))
-        @test y === NaNMath.sqrt(x)
-        @test ẏ isa T && ẏ ≈ T(ẏ64)
-
-        _y, pb = @inferred rrule(NaNMath._sqrt, x)
-        _, x̄ = @inferred pb(one(T))
-        _, x̄64 = rrule(NaNMath._sqrt, Float64(x))[2](1.0)
-        @test _y === y
-        @test x̄ isa T && x̄ ≈ T(x̄64)
+    # Same rule as for `Base.sqrt` in ChainRules (only defined for x ≥ 0)
+    @testset "sqrt($(repr(x))) with tangent $(repr(t))" for T in (Float16, Float32, Float64),
+            x in T.((-0.0, 0.0, 0.1, 4, 100)), t in (one(T), zero(T), ZeroTangent())
+        @test isequal(@inferred(frule((NoTangent(), t), NaNMath._sqrt, x)), frule((NoTangent(), t), sqrt, x))
+        y, pb = @inferred rrule(NaNMath._sqrt, x)
+        y_base, pb_base = rrule(sqrt, x)
+        @test isequal(y, y_base)
+        @test isequal(@inferred(pb(t)), pb_base(t))
     end
 
-    # The derivative is `Inf` at `x = ±0` and `NaN` at `x < 0`, but zero (co)tangents stay zero
-    @testset "sqrt($(repr(x)))" for T in (Float16, Float32, Float64), x in (-one(T), -zero(T), zero(T))
+    # At x < 0 the derivative is `NaN`, but zero (co)tangents stay zero
+    @testset "sqrt($(repr(x)))" for x in (-one(Float16), -one(Float32), -one(Float64))
+        T = typeof(x)
         y, ẏ = frule((NoTangent(), one(T)), NaNMath._sqrt, x)
-        _y, pb = rrule(NaNMath._sqrt, x)
+        _, pb = rrule(NaNMath._sqrt, x)
         _, x̄ = pb(one(T))
-        # `isequal` instead of `===`: the sign of the returned `NaN` depends on compilation (e.g. x86 `sqrtsd`)
-        @test y isa T && isequal(_y, y) && isequal(NaNMath.sqrt(x), y)
-        @test ẏ isa T && x̄ isa T
-        if x < 0
-            @test isnan(ẏ) && isnan(x̄)
-        else
-            @test ẏ == x̄ == Inf
-        end
-
-        Ω, Δ = frule((NoTangent(), zero(T)), NaNMath._sqrt, x)
-        @test isequal(Ω, y) && Δ === zero(T)
-        Ω, Δ = frule((NoTangent(), ZeroTangent()), NaNMath._sqrt, x)
-        @test isequal(Ω, y) && Δ === ZeroTangent()
-        @test pb(zero(T)) === (NoTangent(), zero(T))
-        @test pb(ZeroTangent()) === (NoTangent(), ZeroTangent())
+        @test y isa T && isnan(y)
+        @test ẏ isa T && isnan(ẏ) && x̄ isa T && isnan(x̄)
+        @test frule((NoTangent(), zero(T)), NaNMath._sqrt, x)[2] === pb(zero(T))[2] === zero(T)
     end
 end
 

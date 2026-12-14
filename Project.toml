@@ -14,14 +14,16 @@ ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
 ChainRulesCoreExt = "ChainRulesCore"
 
 [compat]
-ChainRulesCore = "1"
+ChainRules = "1"
+ChainRulesCore = "1.27"
 ChainRulesTestUtils = "1"
 julia = "1.10"
 
 [extras]
+ChainRules = "082447d4-558c-5d27-93f4-14fc19e9eca2"
 ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
 ChainRulesTestUtils = "cdddcdb0-9152-4a09-a978-84456f9df70a"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["ChainRulesCore", "ChainRulesTestUtils", "Test"]
+test = ["ChainRules", "ChainRulesCore", "ChainRulesTestUtils", "Test"]
