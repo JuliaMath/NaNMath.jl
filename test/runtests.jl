@@ -59,6 +59,19 @@ end
 @test NaNMath.extrema([NaN, -1., NaN]) == (-1.0, -1.0)
 @test NaNMath.mean([1., 2., NaN]) == 1.5
 @test NaNMath.mean([1. 2.; NaN 3.]) == 2.0
+@test NaNMath.mean([1f0, 2f0, NaN32]) === 1.5f0
+@test isequal(NaNMath.mean(Float32[]), NaN32)
+@test isequal(NaNMath.mean([NaN32]), NaN32)
+@testset "integer mean" begin
+    @test NaNMath.mean([1 2 3]) === 2.0
+    @test NaNMath.mean(Int8[-3, 4]) === 0.5
+    @test NaNMath.mean(view(UInt8[1 2 3; 4 5 6], :, 1:2:3)) === 3.5
+    @test NaNMath.mean(BitVector([true, false, true, false])) === 0.5
+    @test isnan(NaNMath.mean(Int[]))
+    for T in (Int, UInt)
+        @test NaNMath.mean(fill(typemax(T), 2)) === Float64(typemax(T))
+    end
+end
 @test NaNMath.var([1., 2., NaN]) == 0.5
 @test NaNMath.std([1., 2., NaN]) == 0.7071067811865476
 
