@@ -1,5 +1,6 @@
 module NaNMath
 
+import Statistics
 using OpenLibm_jll
 const libm = OpenLibm_jll.libopenlibm
 
@@ -246,7 +247,7 @@ end
 NaNMath.mean(A)
 
 ##### Args:
-* `A`: An array of floating point numbers
+* `A`: An array of floating point numbers or integers
 
 ##### Returns:
 *    Returns the arithmetic mean of all elements in the array, ignoring NaN's.
@@ -260,6 +261,8 @@ NaNMath.mean([1., 2., NaN]) # result: 1.5
 function mean(x::AbstractArray{T}) where T<:AbstractFloat
     return mean_count(x)[1]
 end
+
+mean(x::AbstractArray{<:Integer}) = Statistics.mean(x)
 
 """
 Returns a tuple of the arithmetic mean of all elements in the array, ignoring NaN's,
